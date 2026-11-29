@@ -1,5 +1,7 @@
 """Exercise stream importers and regeneration without network or real data writes."""
 
+from html import escape
+from html.parser import HTMLParser
 import json
 import os
 import re
@@ -22,6 +24,35 @@ def lw_fetch(reply, ok=True):
     """A fetch stub that answers the LessWrong GraphQL request with reply."""
     return (f"globalThis.fetch = async () => ({{ok: {json.dumps(ok)}, status: {200 if ok else 502}, "
             f"json: async () => ({json.dumps(reply)})}});\n")
+
+
+class Markup(HTMLParser):
+    """A built page's HTML written one way, whatever the minifier chose: attribute values double-quoted, & and < in
+    text and & and " in values escaped, non-breaking spaces as &nbsp;, and no comments or self-closing slashes."""
+
+    def __init__(self, html):
+        super().__init__()
+        self.out, self.raw = [], False
+        self.feed(html)
+        self.close()
+        self.html = "".join(self.out)
+
+    def handle_starttag(self, tag, attrs):
+        self.out.append(f"<{tag}" + "".join(f" {name}" if value is None else
+                                           f' {name}="{value.replace("&", "&amp;").replace(chr(34), "&quot;")}"'
+                                           for name, value in attrs) + ">")
+        self.raw = tag in self.CDATA_CONTENT_ELEMENTS
+
+    def handle_endtag(self, tag):
+        self.out.append(f"</{tag}>")
+        self.raw = False
+
+    def handle_data(self, data):
+        self.out.append(data if self.raw else escape(data, quote=False).replace("\xa0", "&nbsp;"))
+
+
+def markup(path):
+    return Markup(path.read_text()).html
 
 
 class StreamTest(unittest.TestCase):
@@ -315,13 +346,13 @@ globalThis.fetch = async (url, options = {{}}) => {{
         ], cwd=ROOT, capture_output=True, text=True, timeout=30)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         public = self.root / "public"
-        thirteen = (public / "update/13/index.html").read_text()
+        thirteen = markup(public / "update/13/index.html")
         self.assertIn("iter.ca update #13</h1>", thirteen)
         self.assertIn('<p>Welcome to update <em>thirteen</em> &amp; its photos.</p>'
                       '<a class="embedded-link" href="https://iter.ca/post/x/?via=email&amp;n=2#photos">', thirteen)
         self.assertIn('<a href="https://example.org/photo#source">Photo credit</a>'
                       '<a href="https://example.org/100%">All of it</a>', thirteen)
-        two = (public / "update/2/index.html").read_text()
+        two = markup(public / "update/2/index.html")
         self.assertIn("<li>I did <strong>a thing</strong></li>", two)
         # each is shown with iter.ca's copies of its Buttondown images (which subrepos.sh makes)
         self.assertIn('<img src="/ext/buttondown/a-1.jpg">', thirteen)
@@ -347,9 +378,9 @@ globalThis.fetch = async (url, options = {{}}) => {{
         self.assertNotIn('rel="prev"', two)
         # /update/ lists the copies, the homepage's newsletter shelf links to them, and search finds each update once,
         # by its item
-        self.assertEqual(re.findall(r'href="https://iter.ca(/update/\d+/)"', (public / "update/index.html").read_text()),
+        self.assertEqual(re.findall(r'href="https://iter.ca(/update/\d+/)"', markup(public / "update/index.html")),
                          ["/update/13/", "/update/2/"])
-        home = (public / "index.html").read_text()
+        home = markup(public / "index.html")
         self.assertIn('href="/update/13/"', home)
         self.assertIn('<a href="/update/" class="home-newsletter-all">', home)
         search = json.loads((public / "search.json").read_text())

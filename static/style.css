@@ -383,6 +383,11 @@ h1 {
     display: inline;
 }
 
+/* The spaces before the date and the summary. The HTML minifier drops whitespace next to a block element's tags, even one shown inline. */
+.stream.mini :is(.stream-item-date, .summary)::before {
+    content: " ";
+}
+
 .stream-item {
     max-width: 20rem;
     border: 2px solid gray;

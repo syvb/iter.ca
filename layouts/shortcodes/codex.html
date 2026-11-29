@@ -9,5 +9,6 @@
             <div class="codex-run-fact">{{ . }}</div>
         {{ end }}
     </div>
-    <code class="codex-gen"><span class="codex-gen-text"><span class="codex-input">{{.Inner}}</span></code>
+    {{- /* The HTML minifier keeps whitespace only inside <pre>; this one adds no styling of its own. */}}
+    <pre style="all: unset; display: contents"><code class="codex-gen"><span class="codex-gen-text"><span class="codex-input">{{.Inner}}</span></code></pre>
 </div>

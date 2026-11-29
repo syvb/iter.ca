@@ -1,6 +1,7 @@
 """The homepage lists each stream item in its column, with links that stay on the preview origin, don't change external
 links, and each have something to click."""
 
+from html import unescape
 from html.parser import HTMLParser
 import json
 from pathlib import Path
@@ -341,7 +342,7 @@ class HomepageLinksTest(unittest.TestCase):
         self.assertNotIn("https://buttondown.com/z/archive/update-1/", html)
         # Headings render when present, and the excerpt, with its entities decoded, rather than the start of the text.
         self.assertIn("posts, research", html)
-        self.assertIn("Issue 6&#39;s first section.", html)
+        self.assertIn("Issue 6's first section.", unescape(html))
         self.assertNotIn("greeting", html)
 
 

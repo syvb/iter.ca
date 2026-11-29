@@ -5,5 +5,6 @@
             <div class="llm-run-fact">{{ . }}</code></div>
         {{ end }}
     </div>
-    <div class="llm-gen"><span class="llm-gen-text"><span class="llm-input">{{.Inner}}</span></div>
+    {{- /* The HTML minifier keeps whitespace only inside <pre>; this one adds no styling of its own. */}}
+    <pre style="all: unset; display: contents"><div class="llm-gen"><span class="llm-gen-text"><span class="llm-input">{{.Inner}}</span></div></pre>
 </div>

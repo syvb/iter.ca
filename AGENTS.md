@@ -28,6 +28,8 @@ rm -rf public
 hugo-bin/hugo -v -t smitop
 ```
 
+Every build minifies its HTML, as configured in `config.toml`, whose comment above `[minify]` says what raw HTML in a post needs to survive that. Tests that read built pages compare their parsed HTML, not the minifier's formatting.
+
 The Action checks out full Git history for Hugo's Git data. If the checkout is shallow, fetch the full history before building. Fast builds skip `./subrepos.sh`; only run it when testing full asset generation, following the additional tool setup in the workflow (Node.js 26, stable Rust, wasm-pack, ImageMagick, zopfli, and Chrome for the social card). Orbs already have these tools.
 
 **Amp agents in orbs only** (other agents, and Amp running elsewhere, skip this): after a change that shows up on the site, consider serving a build in a portal so the user can try it. Build as above, then run `amp orb service start site --command 'npx --yes http-server@14.1.1 public -p $PORT -e html -c-1' --portal` and share the portal URL it prints. `-e html` serves flat HTML files at their extensionless URLs, as Neocities does. Rebuild `public/` after later changes; the server needs no restart.

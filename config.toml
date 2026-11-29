@@ -25,6 +25,16 @@ notAlternative = true
 home = ["HTML", "RSS", "SearchIndex"]
 
 
+# Every build minifies the HTML Hugo renders (files from static/ are copied as they are), so local builds and
+# the tests see the site as it is deployed. The minifier collapses whitespace everywhere except inside <pre>,
+# whatever the CSS says: text laid out with `white-space: pre*` has to be in a <pre> (see
+# layouts/shortcodes/codex.html), and whitespace next to a block element's tags is dropped even when CSS shows
+# the element inline.
+[minify]
+minifyOutput = true
+# The XML minifier would also collapse whitespace in the post HTML in RSS feeds, flattening code blocks.
+disableXML = true
+
 [markup.goldmark.renderer]
 unsafe = true # allow raw HTML in posts
 

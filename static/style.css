@@ -796,6 +796,23 @@ blockquote > p:last-child {
     font-size: 1rem;
 }
 
+/* The topbar's links fit on one line down to about 366px in a phone's sans-serif (Roboto on Android, Helvetica on iOS).
+   Below that, its Search link is a magnifying glass, which leaves them room down to about 336px. The word stays, at
+   size 0, as the link's name for screen readers; the "" after the / leaves the glass out of it, in browsers that know
+   that syntax. */
+@media not all and (min-width: 23rem) {
+    #search-link {
+        font-size: 0;
+    }
+    #search-link::before {
+        content: "🔍";
+        content: "🔍" / "";
+        /* inline-block, so the link's underline doesn't run under the glass */
+        display: inline-block;
+        font-size: 1rem;
+    }
+}
+
 #metop {
     display: flex;
     flex-direction: row;

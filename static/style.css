@@ -228,7 +228,8 @@ kbd {
 
 /* In prose, a long word that doesn't fit breaks with a hyphen, instead of moving whole to the next line and
    spreading out the justified line before it. Only paragraphs and list items are prose: a hyphen added to text a
-   post shows as-is, such as the output of one of its demos, would read as part of that text. */
+   post shows as-is, such as the output of one of its demos, would read as part of that text. Left-aligned text, on a
+   phone or in a margin note, has no justified line to spread out, so it isn't hyphenated. */
 #content :is(p, li) {
     -webkit-hyphens: auto;
     hyphens: auto;
@@ -1340,6 +1341,12 @@ summary h2 {
     padding-bottom: 0.5em;
 }
 
+/* Left-aligned, like post text on a phone, so it isn't hyphenated either. */
+#content .margin-note :is(p, li) {
+    -webkit-hyphens: manual;
+    hyphens: manual;
+}
+
 .margin-note > :last-child {
     padding-bottom: 0;
 }
@@ -1403,6 +1410,11 @@ summary h2 {
     /* A column this narrow has too few words on a line to justify without wide gaps. */
     #content {
         text-align: left;
+    }
+    /* Left-aligned, a word that doesn't fit only moves to the next line, so prose doesn't need hyphenating. */
+    #content :is(p, li) {
+        -webkit-hyphens: manual;
+        hyphens: manual;
     }
     #content img {
         position: relative;

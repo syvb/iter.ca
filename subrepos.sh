@@ -11,20 +11,15 @@ require_file() {
 
 fetch() (
     local out="$1" url="$2"
-    local tmp attempt referer=()
+    local tmp attempt
     tmp="$(mktemp "${out}.tmp.XXXXXX")"
     trap 'rm -f "$tmp"' EXIT
-    # Flickr answers its download links with 429 ("Please download this photo from its page on flickr.com") unless the
-    # request comes from a photo's page. All the photos are on my account.
-    if [[ "$url" =~ ^https://www\.flickr\.com/photo_download\.gne.*[?\&]id=([0-9]+) ]]; then
-        referer=(--referer="https://www.flickr.com/photos/204436251@N02/${BASH_REMATCH[1]}/")
-    fi
     for attempt in 1 2 3 4; do
         # Commons requires an identifying agent; avoid bursts on shared CI IPs.
         if [[ "$url" == https://upload.wikimedia.org/* ]]; then
             sleep 1
         fi
-        if wget --user-agent='iter.ca-asset-bot/1.0 (https://github.com/syvb/iter.ca)' "${referer[@]}" \
+        if wget --user-agent='iter.ca-asset-bot/1.0 (https://github.com/syvb/iter.ca)' \
             --tries=1 --timeout=60 -O "$tmp" "$url" && [[ -s "$tmp" ]]; then
             mv -f "$tmp" "$out"
             return 0
@@ -92,23 +87,23 @@ rm -rf segmerepo
     fetch PXL_20260401_032815315.RAW-01.COVER.jpg 'https://archive.org/download/lifelogging-2026-03-31/PXL_20260401_032815315.RAW-01.COVER.jpg'
     fetch PXL_20260401_032826782.RAW-01.COVER.jpg 'https://archive.org/download/lifelogging-2026-03-31/PXL_20260401_032826782.RAW-01.COVER.jpg'
     fetch_compressed inds-main.jpg 'https://gist.github.com/user-attachments/assets/4d86b7a6-4776-4813-9f42-835a830a72fc'
-    fetch_compressed bad-math-poster.jpg 'https://www.flickr.com/photo_download.gne?size=o&id=55190563458&secret=29ceebc973'
-    fetch_compressed andon-bathroom.jpg 'https://www.flickr.com/photo_download.gne?size=o&id=55209483742&secret=761fa0744d'
-    fetch_compressed andon-soap.jpg 'https://www.flickr.com/photo_download.gne?size=o&id=55210534958&secret=05a592313a'
-    fetch_compressed andon-storage.jpg 'https://www.flickr.com/photo_download.gne?size=o&id=55209483707&secret=cd6e0aa8c1'
-    fetch sessions-floor-3.jpg 'https://www.flickr.com/photo_download.gne?size=o&id=55240095850&secret=4f19325fca'
-    fetch sessions-book-table.jpg 'https://www.flickr.com/photo_download.gne?size=o&id=55239836408&secret=5f60675dcf'
-    fetch sessions-test-card-front.jpg 'https://www.flickr.com/photo_download.gne?size=o&id=55239836468&secret=6bb51b3ebe'
-    fetch sessions-test-card-back.jpg 'https://www.flickr.com/photo_download.gne?size=o&id=55238789602&secret=856e8ed328'
-    fetch sessions-game-play.jpg 'https://www.flickr.com/photo_download.gne?size=o&id=55238789622&secret=52c3d89a97'
-    fetch sessions-game-terminal.jpg 'https://www.flickr.com/photo_download.gne?size=o&id=55239935584&secret=4686c091a1'
-    fetch sessions-lobby.jpg 'https://www.flickr.com/photo_download.gne?size=o&id=55239691891&secret=7b77a2f12d'
-    fetch sessions-lunch.jpg 'https://www.flickr.com/photo_download.gne?size=o&id=55240095980&secret=defddec9be'
-    fetch sessions-lunch-menu.jpg 'https://www.flickr.com/photo_download.gne?size=o&id=55239691946&secret=f5943efd04'
-    fetch sessions-outside.jpg 'https://www.flickr.com/photo_download.gne?size=o&id=55238789552&secret=64f4e617b8'
-    fetch sessions-terminal-devices.jpg 'https://www.flickr.com/photo_download.gne?size=o&id=55239836443&secret=e3fcb4a34f'
-    fetch sessions-posthog.jpg 'https://www.flickr.com/photo_download.gne?size=o&id=55239691781&secret=19f1442acf'
-    fetch_compressed lighthaven-night.jpg 'https://www.flickr.com/photo_download.gne?size=o&id=55241304261&secret=64d147b08b'
+    fetch bad-math-poster.jpg 'https://archive.org/download/scom-photos/bad-math-poster.jpg'
+    fetch andon-bathroom.jpg 'https://archive.org/download/scom-photos/andon-bathroom.jpg'
+    fetch andon-soap.jpg 'https://archive.org/download/scom-photos/andon-soap.jpg'
+    fetch andon-storage.jpg 'https://archive.org/download/scom-photos/andon-storage.jpg'
+    fetch sessions-floor-3.jpg 'https://archive.org/download/scom-photos/sessions-floor-3.jpg'
+    fetch sessions-book-table.jpg 'https://archive.org/download/scom-photos/sessions-book-table.jpg'
+    fetch sessions-test-card-front.jpg 'https://archive.org/download/scom-photos/sessions-test-card-front.jpg'
+    fetch sessions-test-card-back.jpg 'https://archive.org/download/scom-photos/sessions-test-card-back.jpg'
+    fetch sessions-game-play.jpg 'https://archive.org/download/scom-photos/sessions-game-play.jpg'
+    fetch sessions-game-terminal.jpg 'https://archive.org/download/scom-photos/sessions-game-terminal.jpg'
+    fetch sessions-lobby.jpg 'https://archive.org/download/scom-photos/sessions-lobby.jpg'
+    fetch sessions-lunch.jpg 'https://archive.org/download/scom-photos/sessions-lunch.jpg'
+    fetch sessions-lunch-menu.jpg 'https://archive.org/download/scom-photos/sessions-lunch-menu.jpg'
+    fetch sessions-outside.jpg 'https://archive.org/download/scom-photos/sessions-outside.jpg'
+    fetch sessions-terminal-devices.jpg 'https://archive.org/download/scom-photos/sessions-terminal-devices.jpg'
+    fetch sessions-posthog.jpg 'https://archive.org/download/scom-photos/sessions-posthog.jpg'
+    fetch lighthaven-night.jpg 'https://archive.org/download/scom-photos/lighthaven-night.jpg'
     # Every Buttondown image the site shows, as the newsletter copies (content/update/) do, under its name on Buttondown
     # (themes/smitop/layouts/partials/buttondown-images.html).
     mkdir -p buttondown

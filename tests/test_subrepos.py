@@ -119,10 +119,10 @@ class SubreposTest(unittest.TestCase):
         static = self.root / "static"
         for name in ["music/unsudden-movements.flac", "music/unsuddentmovements.flac",
                      "pngcomp/index.html", "ext/Circuit-playground-sideview.jpg",
-                     "ext/Adam7-mul.svg", "ext/rust-format.pdf"]:
-            self.assertEqual((static / name).read_bytes(), b"downloaded fixture", name)
-        for name in ["ext/611px-Circuit-playground-sideview.jpg", "ext/inds-main.jpg",
+                     "ext/Adam7-mul.svg", "ext/rust-format.pdf",
                      "ext/lighthaven-night.jpg"]:
+            self.assertEqual((static / name).read_bytes(), b"downloaded fixture", name)
+        for name in ["ext/611px-Circuit-playground-sideview.jpg", "ext/inds-main.jpg"]:
             self.assertEqual((static / name).read_text(), "converted fixture", name)
         # each Buttondown image, fetched as the page had it, under its name there
         self.assertEqual(sorted(path.name for path in (static / "ext/buttondown").iterdir()),

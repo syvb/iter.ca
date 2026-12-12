@@ -11,15 +11,20 @@ require_file() {
 
 fetch() (
     local out="$1" url="$2"
-    local tmp attempt
+    local tmp attempt referer=()
     tmp="$(mktemp "${out}.tmp.XXXXXX")"
     trap 'rm -f "$tmp"' EXIT
+    # Flickr answers its download links with 429 ("Please download this photo from its page on flickr.com") unless the
+    # request comes from a photo's page. All the photos are on my account.
+    if [[ "$url" =~ ^https://www\.flickr\.com/photo_download\.gne.*[?\&]id=([0-9]+) ]]; then
+        referer=(--referer="https://www.flickr.com/photos/204436251@N02/${BASH_REMATCH[1]}/")
+    fi
     for attempt in 1 2 3 4; do
         # Commons requires an identifying agent; avoid bursts on shared CI IPs.
         if [[ "$url" == https://upload.wikimedia.org/* ]]; then
             sleep 1
         fi
-        if wget --user-agent='iter.ca-asset-bot/1.0 (https://github.com/syvb/iter.ca)' \
+        if wget --user-agent='iter.ca-asset-bot/1.0 (https://github.com/syvb/iter.ca)' "${referer[@]}" \
             --tries=1 --timeout=60 -O "$tmp" "$url" && [[ -s "$tmp" ]]; then
             mv -f "$tmp" "$out"
             return 0

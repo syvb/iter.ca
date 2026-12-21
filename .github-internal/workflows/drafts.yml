@@ -2,7 +2,7 @@ name: Set up newsletter drafts
 
 # Run by hand before sending an iter.ca update: checks the updates drafted or scheduled in Buttondown and sets each
 # one's canonical URL to its copy on iter.ca (build-data/get/buttondown-drafts.js). It fails if one has a problem, which
-# the run's page names.
+# the run's page names. The log of its "Check and set up drafts" step has each one's full text, under its subject.
 on:
   workflow_dispatch:
     inputs:

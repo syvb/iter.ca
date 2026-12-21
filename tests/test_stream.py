@@ -55,6 +55,28 @@ def markup(path):
     return Markup(path.read_text()).html
 
 
+def read_log(log):
+    """A step's log as the GitHub Actions runner reads it: the workflow commands it runs, and the text of each group it
+    folds, by title. Between "::stop-commands::<token>" and "::<token>::", a line is text, even one starting "::"."""
+    commands, groups, title, token = [], {}, None, None
+    for line in log.splitlines():
+        if not line.startswith("::") or (token is not None and line != f"::{token}::"):
+            if title is not None:
+                groups[title].append(line)
+            continue
+        commands.append(line)
+        if token is not None:
+            token = None
+        elif line.startswith("::stop-commands::"):
+            token = line.removeprefix("::stop-commands::")
+        elif line.startswith("::group::"):
+            title = line.removeprefix("::group::")
+            groups[title] = []
+        elif line == "::endgroup::":
+            title = None
+    return commands, {title: "\n".join(lines) for title, lines in groups.items()}
+
+
 class StreamTest(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
@@ -401,9 +423,14 @@ globalThis.fetch = async (url, options = {{}}) => {{
             ("draft", "A special announcement", "disabled", []),
         ]
 
+        # what's written in each, with a line the log must show rather than run as a workflow command
+        def body(subject):
+            return f"Hi! This is {subject}.\n\n::error::This line of it isn't an annotation\n"
+
         def run(emails, **env):
             results = [{"id": f"em_{i}", "status": status, "subject": subject, "archival_mode": mode,
-                        "canonical_url": ""} for i, (status, subject, mode, _) in enumerate(emails)]
+                        "canonical_url": "", "body": body(subject)}
+                       for i, (status, subject, mode, _) in enumerate(emails)]
             renders = {f"em_{i}": "".join(f'<p><a href="{link}">a link</a></p>' for link in links)
                        for i, (*_, links) in enumerate(emails)}
             self.install("buttondown-drafts", f"""
@@ -434,7 +461,8 @@ globalThis.fetch = async (url, options = {{}}) => {{
         self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
         self.assertEqual(patched(), [{"url": "https://api.buttondown.email/v1/emails/em_2",
                                       "body": {"canonical_url": "https://iter.ca/update/16/"}}])
-        errors = [line for line in result.stdout.splitlines() if line.startswith("::error::")]
+        commands, groups = read_log(result.stdout)
+        errors = [command for command in commands if command.startswith("::error::")]
         for problem in ['"iter.ca update #18": no email is #17',
                         '"iter.ca update #18": its archive is "enabled_for_subscribers"',
                         '"iter.ca update #18": its link to https://iter.ca/post/gone/ is broken',
@@ -443,6 +471,9 @@ globalThis.fetch = async (url, options = {{}}) => {{
             self.assertTrue(any(error.startswith(f"::error::{problem}") for error in errors), problem)
         self.assertEqual(len(errors), 5, errors)
         self.assertNotIn("announcement", "".join(errors))
+        # the log has the full text of each update drafted or scheduled, whether or not it has a problem
+        self.assertEqual(groups, {f'Contents of "{subject}"': body(subject) for status, subject, *_ in emails
+                                  if status != "sent" and subject.startswith("iter.ca update")})
 
         # with only the ready draft it passes, and a check changes nothing
         result = run(emails[:3], CHECK_ONLY="true")

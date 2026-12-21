@@ -2,17 +2,32 @@
 // It checks each one for what would keep it from being copied to iter.ca right once it's sent, and for broken links to
 // iter.ca. Then it sets each one that passes to have its copy as its canonical URL, as regen does for a sent update once
 // its copy is up, so its archive page on Buttondown redirects there from the start. It exits 1 if any has a problem,
-// and leaves that one as it was. With CHECK_ONLY=true, it changes nothing.
+// and leaves that one as it was. With CHECK_ONLY=true, it changes nothing. The run's log has each one's full text, as
+// written in Buttondown, so a run shows what it checked.
 
+const { randomUUID } = require("crypto");
 const { PUBLIC_ARCHIVE, updateNumber, updateUrl } = require("./updates");
 
 const API = "https://api.buttondown.email/v1";
 const headers = { Authorization: `Token ${process.env.BUTTONDOWN_API_KEY}` };
 const CHECK_ONLY = process.env.CHECK_ONLY === "true";
 
+// Text as a workflow command's message, which can't have line breaks.
+const escape = message => message.replace(/%/g, "%25").replace(/\r/g, "%0D").replace(/\n/g, "%0A");
+
 // A message on the workflow run's page (and in its log).
-const annotate = (level, message) =>
-    console.log(`::${level}::${message.replace(/%/g, "%25").replace(/\r/g, "%0D").replace(/\n/g, "%0A")}`);
+const annotate = (level, message) => console.log(`::${level}::${escape(message)}`);
+
+// Text in the log, folded under a title until it's clicked. Workflow commands are off while it's printed, so a line of
+// it that starts with "::" is shown instead of being run.
+function logGroup(title, text) {
+    const token = randomUUID();
+    console.log(`::group::${escape(title)}`);
+    console.log(`::stop-commands::${token}`);
+    console.log(text);
+    console.log(`::${token}::`);
+    console.log("::endgroup::");
+}
 
 (async () => {
     const emails = [];
@@ -29,12 +44,13 @@ const annotate = (level, message) =>
     for (const email of drafts) {
         const name = `"${email.subject}"`;
         const number = updateNumber(email.subject);
+        if (!number && !/^iter\.ca update\b/i.test(email.subject ?? "")) {
+            console.log(`Skipped ${name}, which isn't an iter.ca update`);
+            continue;
+        }
+        logGroup(`Contents of ${name}`, email.body || "(It's empty.)");
         const problems = [];
         if (!number) {
-            if (!/^iter\.ca update\b/i.test(email.subject ?? "")) {
-                console.log(`Skipped ${name}, which isn't an iter.ca update`);
-                continue;
-            }
             problems.push(`its subject doesn't start "iter.ca update #N", so it won't be copied to iter.ca`);
         } else {
             // Regen fails on two copied emails with one number.

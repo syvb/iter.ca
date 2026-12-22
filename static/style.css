@@ -728,6 +728,16 @@ li > ul, li > ol {
     color: #a6a28c !important;
 }
 
+/* Likewise its pink, for keywords and operators: 5:1 on the code background instead of 3.9:1. */
+.highlight [style*="#f92672"] {
+    color: #fb5c95 !important;
+}
+
+/* And the dark red it gives code it can't parse, on a darker background of its own: 5.2:1 instead of 2.3:1. */
+.highlight [style*="#960050"] {
+    color: #c06696 !important;
+}
+
 a.playground {
     font-size: 1rem;
     margin: 0;

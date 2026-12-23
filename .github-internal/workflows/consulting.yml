@@ -1,0 +1,48 @@
+name: Deploy octahedral.systems to Neocities
+
+on:
+  push:
+    paths:
+      - 'consulting/**'
+      - '.github/workflows/consulting.yml'
+    branches:
+      - master
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    name: Deploy to Neocities
+    timeout-minutes: 10
+    concurrency:
+      group: octahedral-systems-neocities
+      cancel-in-progress: false
+    env:
+      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+    steps:
+      - name: Clone repo
+        uses: actions/checkout@master
+      # A Neocities key picks the site it uploads to, so another site's key here would replace that site's homepage.
+      - name: Check that the key is for octahedral.systems
+        env:
+          NEOCITIES_API_TOKEN: ${{ secrets.OCTAHEDRAL_NEOCITIES_API_TOKEN }}
+        run: |
+          if [[ -z "$NEOCITIES_API_TOKEN" ]]; then
+            echo "::error::The OCTAHEDRAL_NEOCITIES_API_TOKEN secret isn't set"
+            exit 1
+          fi
+          domain=$(curl -sS --fail-with-body -H "Authorization: Bearer $NEOCITIES_API_TOKEN" https://neocities.org/api/info | jq -r .info.domain)
+          if [[ "$domain" != octahedral.systems ]]; then
+            echo "::error::OCTAHEDRAL_NEOCITIES_API_TOKEN is for a site whose domain is '$domain', not octahedral.systems"
+            exit 1
+          fi
+      - name: Deploy to neocities
+        uses: bcomnes/deploy-to-neocities@v3
+        with:
+          api_key: ${{ secrets.OCTAHEDRAL_NEOCITIES_API_TOKEN }}
+          cleanup: false
+          dist_dir: consulting
+          neocities_supporter: true
